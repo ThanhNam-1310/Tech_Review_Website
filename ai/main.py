@@ -8,8 +8,8 @@ from logistic_regression import MoHinhPhanLoaiBinhLuan
 
 THU_MUC_GOC = Path(__file__).resolve().parent
 
-DUONG_DAN_TRAIN = THU_MUC_GOC / "data" / "train.csv"
-DUONG_DAN_TEST = THU_MUC_GOC / "data" / "test.csv"
+DUONG_DAN_TRAIN = THU_MUC_GOC / "data" / "tech_train.csv"
+DUONG_DAN_TEST = THU_MUC_GOC / "data" / "tech_test.csv"
 DUONG_DAN_MO_HINH = THU_MUC_GOC / "models" / "comment_lr.pkl"
 
 BINH_LUAN_MAU = [
