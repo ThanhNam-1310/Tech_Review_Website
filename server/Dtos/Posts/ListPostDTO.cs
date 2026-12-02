@@ -11,6 +11,7 @@ namespace server.Dtos.Posts
         public DateTime? PublicDate { get; set; }
         public PostVisibility Visibility { get; set; }
         public bool IsHightLight { get; set; } = false;
+        public bool IsEditorPick { get; set; }
         public int ViewCount { get; set; }
         public int LikeCount { get; set; }
         public int CommentCount { get; set; }

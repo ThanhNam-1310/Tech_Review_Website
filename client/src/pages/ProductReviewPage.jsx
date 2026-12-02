@@ -15,7 +15,7 @@ const ProductReviewPage = () => {
 
         const [categoryResponse, productResponse] = await Promise.all([
           GetAllCategories(),
-          GetAllProduct(),
+          GetAllProduct({ pageNumber: 1, pageSize: 100 }),
         ]);
 
         const categoryData = categoryResponse.data;

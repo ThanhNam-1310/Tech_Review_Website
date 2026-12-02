@@ -17,6 +17,7 @@ namespace server.Dtos.Posts
         public string Visibility { get; set; } = string.Empty;
         public DateTime? PublicDate { get; set; }
         public bool IsHightLight { get; set; }
+        public bool IsEditorPick { get; set; }
         public RatingDTO? Rating { get; set; }
         public List<PostContentDTO> Contents { get; set; } = [];
 

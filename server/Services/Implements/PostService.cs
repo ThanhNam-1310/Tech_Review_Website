@@ -43,7 +43,7 @@ namespace server.Services.Implements
             if (request.Days.HasValue)
             {
                 var from = now.AddDays(-request.Days.Value);
-                query = query.Where(p => p.CreatedAt >= from);
+                query = query.Where(p => p.PublicDate >= from);
             }
 
             // ?highlight=true → bài hero do admin đánh dấu
@@ -151,6 +151,7 @@ namespace server.Services.Implements
                 Visibility = p.Visibility,
                 PublicDate = p.PublicDate,
                 IsHightLight = p.IsHightLight,
+                IsEditorPick = p.IsEditorPick,
                 ViewCount = p.Rating?.ViewCount ?? 0,
                 LikeCount = p.Rating?.LikeCount ?? 0,
                 CommentCount = commentCounts.GetValueOrDefault(p.Id, 0)

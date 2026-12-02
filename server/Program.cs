@@ -136,17 +136,7 @@ try
     app.UseCors("Connect-FrontEnd");
 
     // Seeder
-    using (var scope = app.Services.CreateScope())
-    {
-        var context = scope.ServiceProvider
-            .GetRequiredService<MongoDbContext>();
-
-        await PermissionSeeder.SeedPermissionAsync(context);
-        await RoleSeeder.SeedRoleAsync(context);
-
-        var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
-        await AdminSeeder.SeedAdminAsync(context, passwordHasher);
-    }
+    await DatabaseSeeder.SeedAsync(app);
 
     // ==============================
     // Middleware

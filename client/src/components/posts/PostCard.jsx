@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Eye, Heart, Lock, Star } from "lucide-react";
+import { Eye, Heart, Lock, Star, BadgeCheck } from "lucide-react";
 //import { getCategoryStyle } from "./categoryColors";
 import { getCategoryStyle } from "@/utils/constants/categoryColors";
 
@@ -11,13 +11,19 @@ const formatDate = (iso) => {
 };
 
 const PostBadges = ({ post }) => {
-  if (!post.isHightLight && !post.isPrivate) return null;
+  if (!post.isHightLight && !post.isPrivate && !post.isEditorPick) return null;
   return (
     <div className="flex flex-wrap gap-1.5">
       {post.isHightLight && (
         <span className="inline-flex items-center gap-1 rounded-full bg-teal-500 px-2 py-0.5 text-[11px] font-semibold text-white">
           <Star className="h-3 w-3 fill-white" />
           Nổi bật
+        </span>
+      )}
+      {post.isEditorPick && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-violet-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+          <BadgeCheck className="h-3 w-3" />
+          Chuyên gia bình chọn
         </span>
       )}
       {post.isPrivate && (

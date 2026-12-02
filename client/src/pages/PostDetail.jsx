@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ChevronLeft, Eye, Heart } from "lucide-react";
+import { ChevronLeft, Eye, Heart, BadgeCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -164,6 +164,16 @@ export default function PostDetail() {
           <h1 className="mb-4 text-3xl font-bold leading-tight tracking-tight md:text-4xl">
             {post.title}
           </h1>
+
+          {/* Mark bài viết của chuyên gia */}
+          {post.isEditorPick && (
+            <div className="mb-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-3 py-1 text-xs font-medium text-white">
+                <BadgeCheck className="h-3.5 w-3.5" />
+                Bài viết của chuyên gia
+              </span>
+            </div>
+          )}
 
           {/* Author + date + rating */}
           <div className="mb-6 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">

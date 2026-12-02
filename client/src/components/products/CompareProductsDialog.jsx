@@ -10,8 +10,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Search, X } from "lucide-react";
-import { GetAllProduct, GetDetailProductById } from "@/apis/product.api";
+import { ArrowLeftRight, Layers, Loader2, Search, X } from "lucide-react";
+import {
+  GetAllProduct,
+  GetAllProductOfCategory,
+  GetDetailProductById,
+} from "@/apis/product.api";
 
 const formatPrice = (price) => {
   if (price == null) return "Liên hệ";
@@ -35,26 +39,52 @@ const thumbOf = (p) =>
   p?.thumbnailUrl ?? p?.thumnailUrl ?? p?.images?.[0] ?? "/placeholder.png";
 const specNameOf = (s) => s.label || s.name || s.key || "";
 
-const ProductHead = ({ product }) => (
-  <div className="flex h-full min-w-0 flex-col items-center gap-3 rounded-2xl border bg-card p-6 text-center shadow-sm">
-    <div className="flex aspect-[4/3] w-full max-w-[360px] items-center justify-center overflow-hidden rounded-xl bg-muted">
-      <img
-        src={thumbOf(product)}
-        alt={product.name}
-        className="h-full w-full object-contain p-3"
-      />
+// 2 tone màu: A = sky, B = violet — phân biệt 2 cột so sánh
+const TONES = {
+  sky: {
+    card: "border-sky-200",
+    strip: "bg-gradient-to-r from-sky-500 to-teal-400",
+    imageBg: "bg-gradient-to-br from-sky-50 via-white to-teal-50",
+    badge: "bg-sky-100 text-sky-700 hover:bg-sky-100",
+    price:
+      "bg-gradient-to-r from-sky-600 to-teal-600 bg-clip-text text-transparent",
+  },
+  violet: {
+    card: "border-violet-200",
+    strip: "bg-gradient-to-r from-violet-500 to-fuchsia-400",
+    imageBg: "bg-gradient-to-br from-violet-50 via-white to-fuchsia-50",
+    badge: "bg-violet-100 text-violet-700 hover:bg-violet-100",
+    price:
+      "bg-gradient-to-r from-violet-600 to-fuchsia-600 bg-clip-text text-transparent",
+  },
+};
+
+const ProductHead = ({ product, tone = "sky" }) => {
+  const t = TONES[tone];
+  return (
+    <div
+      className={`flex h-full min-w-0 flex-col items-center gap-3 rounded-2xl border ${t.card} bg-card p-6 pt-5 text-center shadow-sm`}
+    >
+      <div className={`h-1.5 w-full rounded-full ${t.strip}`} />
+      <div
+        className={`flex aspect-[4/3] w-full max-w-[360px] items-center justify-center overflow-hidden rounded-xl ${t.imageBg}`}
+      >
+        <img
+          src={thumbOf(product)}
+          alt={product.name}
+          className="h-full w-full object-contain p-3"
+        />
+      </div>
+      {product.brand && (
+        <Badge className={`w-fit ${t.badge}`}>{product.brand}</Badge>
+      )}
+      <h3 className="text-xl font-semibold leading-snug">{product.name}</h3>
+      <p className={`mt-auto text-2xl font-bold ${t.price}`}>
+        {formatPrice(product.price)}
+      </p>
     </div>
-    {product.brand && (
-      <Badge variant="secondary" className="w-fit">
-        {product.brand}
-      </Badge>
-    )}
-    <h3 className="text-xl font-semibold leading-snug">{product.name}</h3>
-    <p className="mt-auto text-2xl font-bold text-primary">
-      {formatPrice(product.price)}
-    </p>
-  </div>
-);
+  );
+};
 
 export default function CompareProductsDialog({
   open,
@@ -73,7 +103,31 @@ export default function CompareProductsDialog({
   const [loadingDetailId, setLoadingDetailId] = useState(null);
   const [error, setError] = useState("");
 
-  // Mỗi lần mở dialog thì reset trạng thái chọn/search
+  // Gợi ý cùng danh mục khi chưa search
+  const [suggestions, setSuggestions] = useState([]);
+  const [loadingSug, setLoadingSug] = useState(false);
+
+  const categoryId = productA?.categoryId ?? productA?.CategoryId;
+
+  const fetchSuggestions = async () => {
+    if (!categoryId) return;
+    setLoadingSug(true);
+    try {
+      const res = await GetAllProductOfCategory(categoryId);
+      const data = res.data?.data ?? res.data ?? {};
+      const items = data.items ?? (Array.isArray(data) ? data : []);
+      // Không cho so sánh sản phẩm với chính nó, lấy tối đa 8 gợi ý
+      setSuggestions(
+        items.filter((p) => idOf(p) !== idOf(productA)).slice(0, 8),
+      );
+    } catch {
+      setSuggestions([]);
+    } finally {
+      setLoadingSug(false);
+    }
+  };
+
+  // Mỗi lần mở dialog thì reset trạng thái chọn/search + tải gợi ý cùng danh mục
   useEffect(() => {
     if (open) {
       setProductB(null);
@@ -82,6 +136,8 @@ export default function CompareProductsDialog({
       setResults([]);
       setSearched(false);
       setError("");
+      setSuggestions([]);
+      fetchSuggestions();
     }
   }, [open]);
 
@@ -187,6 +243,9 @@ export default function CompareProductsDialog({
   const diffCount = [...basicRows, ...specRows].filter((r) => r.diff).length;
   const nothingVisible = visibleBasic.length === 0 && visibleSpecs.length === 0;
 
+  // Chưa search → hiện gợi ý cùng danh mục, đã search → hiện kết quả search
+  const shownItems = searched ? results : suggestions;
+
   const ROW_GRID =
     "grid grid-cols-[120px_minmax(0,1fr)_minmax(0,1fr)] md:grid-cols-[240px_minmax(0,1fr)_minmax(0,1fr)] items-center";
 
@@ -217,12 +276,19 @@ export default function CompareProductsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[97vw] max-w-7xl sm:max-w-7xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-6 md:p-10">
+      <DialogContent className="w-[97vw] max-w-7xl sm:max-w-7xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-6 md:p-10 rounded-3xl border-sky-100 shadow-xl">
         <DialogHeader>
-          <DialogTitle className="text-2xl">So sánh sản phẩm</DialogTitle>
-          <DialogDescription>
-            Đối chiếu thông tin cơ bản và thông số kỹ thuật giữa 2 sản phẩm.
-          </DialogDescription>
+          <div className="flex items-center gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-teal-500 text-white shadow-md shadow-sky-500/25">
+              <ArrowLeftRight className="size-5" />
+            </span>
+            <div>
+              <DialogTitle className="text-2xl">So sánh sản phẩm</DialogTitle>
+              <DialogDescription>
+                Đối chiếu thông tin cơ bản và thông số kỹ thuật giữa 2 sản phẩm.
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
         {!productA ? (
@@ -233,12 +299,16 @@ export default function CompareProductsDialog({
           /* ===== Chưa chọn đối thủ: trái = sản phẩm đang xem, phải = search ===== */
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-start">
             <div className="min-w-0">
-              <p className="text-sm font-semibold mb-3">Sản phẩm đang xem</p>
-              <ProductHead product={productA} />
+              <p className="flex items-center gap-2 text-sm font-semibold mb-3">
+                <span className="inline-block h-2 w-2 rounded-full bg-sky-500" />
+                Sản phẩm đang xem
+              </p>
+              <ProductHead product={productA} tone="sky" />
             </div>
 
-            <div className="min-w-0 rounded-2xl border bg-card p-6 shadow-sm">
-              <p className="text-sm font-semibold mb-3">
+            <div className="min-w-0 rounded-2xl border border-sky-100 bg-gradient-to-b from-sky-50/60 to-card p-6 shadow-sm">
+              <p className="flex items-center gap-2 text-sm font-semibold mb-3">
+                <span className="inline-block h-2 w-2 rounded-full bg-violet-500" />
                 Chọn sản phẩm so sánh
               </p>
 
@@ -250,7 +320,7 @@ export default function CompareProductsDialog({
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                    className="pl-9 pr-9"
+                    className="pl-9 pr-9 bg-background"
                   />
                   {keyword && (
                     <button
@@ -266,7 +336,11 @@ export default function CompareProductsDialog({
                     </button>
                   )}
                 </div>
-                <Button onClick={handleSearch} disabled={searching}>
+                <Button
+                  onClick={handleSearch}
+                  disabled={searching}
+                  className="bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-600 hover:to-teal-600 shadow-sm"
+                >
                   {searching ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
@@ -277,12 +351,29 @@ export default function CompareProductsDialog({
 
               {error && <p className="text-sm text-red-500 mt-3">{error}</p>}
 
-              <div className="mt-3 space-y-2 max-h-[440px] overflow-y-auto pr-1">
-                {!searching && !searched && (
-                  <p className="text-sm text-muted-foreground py-6 text-center">
-                    Nhập tên sản phẩm để tìm đối thủ so sánh.
+              <div className="mt-4 space-y-2 max-h-[440px] overflow-y-auto pr-1">
+                {!searched && !loadingSug && suggestions.length > 0 && (
+                  <p className="flex items-center gap-2 pb-1 text-xs font-semibold uppercase tracking-wider text-sky-700">
+                    <Layers className="h-3.5 w-3.5" />
+                    Cùng danh mục · {suggestions.length} sản phẩm
                   </p>
                 )}
+
+                {loadingSug && !searched && (
+                  <p className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Đang tải gợi ý...
+                  </p>
+                )}
+
+                {!searching &&
+                  !searched &&
+                  !loadingSug &&
+                  suggestions.length === 0 && (
+                    <p className="text-sm text-muted-foreground py-6 text-center">
+                      Nhập tên sản phẩm để tìm đối thủ so sánh.
+                    </p>
+                  )}
 
                 {!searching && searched && results.length === 0 && !error && (
                   <p className="text-sm text-muted-foreground py-6 text-center">
@@ -290,18 +381,18 @@ export default function CompareProductsDialog({
                   </p>
                 )}
 
-                {results.map((p) => (
+                {shownItems.map((p) => (
                   <button
                     key={idOf(p)}
                     type="button"
                     onClick={() => handleSelect(p)}
                     disabled={loadingDetailId !== null}
-                    className="w-full flex items-center gap-3 rounded-xl border p-2.5 text-left transition hover:bg-muted/50 hover:shadow-sm disabled:opacity-60"
+                    className="w-full flex items-center gap-3 rounded-xl border bg-background p-2.5 text-left transition hover:bg-gradient-to-r hover:from-sky-50 hover:to-teal-50/60 hover:border-sky-300 hover:shadow-sm disabled:opacity-60"
                   >
                     <img
                       src={thumbOf(p)}
                       alt=""
-                      className="w-14 h-14 rounded-lg border object-cover shrink-0"
+                      className="w-14 h-14 rounded-lg border border-sky-100 bg-sky-50 object-cover shrink-0"
                     />
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm font-medium truncate">
@@ -310,7 +401,7 @@ export default function CompareProductsDialog({
                       <span className="block text-xs text-muted-foreground">
                         {p.brand ?? p.Brand ?? ""}
                       </span>
-                      <span className="block text-xs font-medium text-primary">
+                      <span className="block text-xs font-medium text-sky-700">
                         {formatPrice(p.price ?? p.Price)}
                       </span>
                     </span>
@@ -327,12 +418,12 @@ export default function CompareProductsDialog({
           <div className="space-y-6">
             <div className="relative">
               <div className="grid grid-cols-2 gap-4 md:gap-8 items-stretch">
-                <ProductHead product={productA} />
+                <ProductHead product={productA} tone="sky" />
                 <div className="flex min-w-0 flex-col gap-2">
-                  <ProductHead product={productB} />
+                  <ProductHead product={productB} tone="violet" />
                 </div>
               </div>
-              <div className="absolute left-1/2 top-32 hidden -translate-x-1/2 md:flex h-12 w-12 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground shadow-md ring-4 ring-background">
+              <div className="absolute left-1/2 top-32 hidden -translate-x-1/2 md:flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-violet-500 text-sm font-bold text-white shadow-md ring-4 ring-background">
                 VS
               </div>
               <div className="mt-4 text-center">
@@ -371,13 +462,13 @@ export default function CompareProductsDialog({
 
             <div className="rounded-2xl border overflow-hidden shadow-sm">
               <div
-                className={`${ROW_GRID} bg-muted px-5 py-3.5 text-[15px] font-semibold sticky top-0 z-10`}
+                className={`${ROW_GRID} bg-gradient-to-r from-sky-50 via-sky-50/60 to-violet-50 px-5 py-3.5 text-[15px] font-semibold sticky top-0 z-10`}
               >
                 <span>Tiêu chí</span>
-                <span className="text-center truncate px-3">
+                <span className="text-center truncate px-3 text-sky-700">
                   {productA.name}
                 </span>
-                <span className="text-center truncate px-3">
+                <span className="text-center truncate px-3 text-violet-700">
                   {productB.name}
                 </span>
               </div>

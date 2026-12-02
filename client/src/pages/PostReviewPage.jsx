@@ -98,28 +98,24 @@ const PostReviewPage = () => {
         if (cancelled) return;
 
         const itemsOf = (res) => (res.data?.items ?? []).map(normalizePost);
-        const seen = new Set();
-        const dedupe = (items) =>
-          items.filter((p) => {
-            if (seen.has(p.id)) return false;
-            seen.add(p.id);
-            return true;
-          });
 
         // Hero chỉ lấy bài có cờ IsHightLight thật, không lấy bài khác thế chỗ.
         const hero = itemsOf(heroRes)[0] ?? null;
-        if (hero) seen.add(hero.id);
+        // Chỉ loại hero khỏi các section khác; các section còn lại được
+        // phép trùng nhau, vì với 10 bài mà dedupe chéo hết thì section
+        // sau luôn bị rỗng (highlights và picks đều rỗng).
+        const notHero = (items) => items.filter((p) => p.id !== hero?.id);
 
-        const favorites = dedupe(itemsOf(likedRes));
-        const highlights = dedupe(itemsOf(hotRes));
+        const favorites = notHero(itemsOf(likedRes));
+        const highlights = notHero(itemsOf(hotRes));
 
-        const picks = dedupe(itemsOf(pickRes));
+        const picks = itemsOf(pickRes);
 
         setHome({
           hero,
           highlights,
           favorites,
-          topics: (catRes.data ?? []).slice(0, 4).map(normalizeTopic),
+          topics: (catRes.data ?? []).map(normalizeTopic),
           splitFeatured: picks[0] ?? null,
           splitPosts: picks.slice(1),
         });
